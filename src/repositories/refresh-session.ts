@@ -1,8 +1,9 @@
 import type { RefreshRepository } from "../domain/refresh-session/repository.js";
+import type { Database } from "../prisma/db.js";
 
-type Database = typeof import("../prisma/db.js").db;
-
-export function createRefreshSessionRepository(database: Database): RefreshRepository {
+export function createRefreshSessionRepository(
+	database: Database,
+): RefreshRepository {
 	return {
 		async getByHash(hash) {
 			return await database.orm.public.RefreshSession.where({
@@ -13,7 +14,7 @@ export function createRefreshSessionRepository(database: Database): RefreshRepos
 			await database.orm.public.RefreshSession.create(data);
 		},
 		async rotate(oldHash, newHash, expiresAt) {
-			const updated = await database.orm.public.RefreshSession.where({
+			const updated = database.orm.public.RefreshSession.where({
 				tokenHash: oldHash,
 			}).update({
 				tokenHash: newHash,

@@ -1,5 +1,4 @@
-import type {AuthServiceDependencies,UserService,} 
-from "./user.types.js";
+import type { AuthServiceDependencies, UserService } from "./user.types";
 
 export function createAuthService({
 	users,

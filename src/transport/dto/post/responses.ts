@@ -4,7 +4,11 @@ export interface PostResponse {
 	id: number;
 	title: string;
 	content: string;
-	author?: string;
-	categoryId?: number | null;
-	category?: CategoryResponse | null;
+	author: string | null;
+	userId: number | null;
+	categoryId: number | null;
+	category?: {
+		id: number;
+		name: string;
+	} | null;
 }

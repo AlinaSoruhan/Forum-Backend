@@ -1,6 +1,6 @@
-import type { PublicUser } from "../../domain/user/entity.js";
-import type { RefreshSessionRepository } from "../../repositories/refresh-session.types.js";
-import type { UserRepository } from "../../repositories/user.repository.js";
+import type { RefreshRepository } from "../../domain/refresh-session/repository";
+import type { PublicUser } from "../../domain/user/entity";
+import type { UserRepository } from "../../domain/user/repository";
 
 export interface AuthInput {
 	email: string;
@@ -12,34 +12,24 @@ export interface PasswordHasher {
 	verify: (hash: string, password: string) => Promise<boolean>;
 }
 
-export interface TokenSigner {
+export interface TokenService {
 	signAccessToken: (userId: number) => string;
 	signRefreshToken: (userId: number) => string;
-}
-
-export interface TokenVerifier {
 	verifyAccessToken: (token: string) => number;
 	verifyRefreshToken: (token: string) => number;
-}
-
-export interface RefreshTokenHasher {
 	hash: (token: string) => string;
-}
-
-export type TokenService = TokenSigner & TokenVerifier & RefreshTokenHasher;
-
-export interface AuthServiceDependencies {
-	users: UserRepository;
-	sessions: RefreshSessionRepository;
-	passwords: PasswordHasher;
-	tokens: TokenService;
 }
 
 export interface UserTokens {
 	accessToken: string;
 	refreshToken: string;
 }
-
+export interface AuthServiceDependencies {
+	users: UserRepository;
+	sessions: RefreshRepository;
+	passwords: PasswordHasher;
+	tokens: TokenService;
+}
 export interface UserService {
 	register: (input: AuthInput) => Promise<PublicUser>;
 	login: (input: AuthInput) => Promise<{ user: PublicUser } & UserTokens>;
