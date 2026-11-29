@@ -1,27 +1,13 @@
 import type { Response } from "express";
-import type { UserService, UserTokens } from "../../../services/user/user.types.js";
-import type { UserHandler } from "./user.types.js";
+import type {
+	UserService,
+	UserTokens,
+} from "../../../services/user/user.types";
 
-const secure = process.env.NODE_ENV === "production";
+import type { UserHandler } from "./user.types";
+import { clearAuthCookies, setUserCookies } from "../../cookies/auth-cookies";
 
-export function setUserCookies(res: Response, tokens: UserTokens) {
-	res.cookie("accessToken", tokens.accessToken, {
-		httpOnly: true,
-		sameSite: "lax",
-		secure: secure,
-		maxAge: 15 * 60 * 1000,
-		path: "/",
-	});
-	res.cookie("refreshToken", tokens.refreshToken, {
-		httpOnly: true,
-		sameSite: "lax",
-		secure: secure,
-		maxAge: 7 * 24 * 60 * 60 * 1000,
-		path: "/auth",
-	});
-}
-
-export function createUserHandler(service: UserService): UserHandler {
+export function createAuthHandler(service: UserService): UserHandler {
 	return {
 		async register(req, res) {
 			try {
@@ -32,11 +18,7 @@ export function createUserHandler(service: UserService): UserHandler {
 				});
 				res.status(201).json(user);
 			} catch (error) {
-				if (error instanceof Error && error.message === "Email already exists") {
-					res.status(409).json({ message: "Email already exists" });
-					return;
-				}
-				res.status(500).json({ message: "Internal server error" });
+				res.status(500).json(error);
 			}
 		},
 		async login(req, res) {
@@ -50,20 +32,17 @@ export function createUserHandler(service: UserService): UserHandler {
 					accessToken: result.accessToken,
 					refreshToken: result.refreshToken,
 				});
+				console.log(result.accessToken);
 				res.status(200).json(result.user);
 			} catch (error) {
-				if (error instanceof Error && error.message === "Invalid credentials") {
-					res.status(401).json({ message: "Invalid credentials" });
-					return;
-				}
-				res.status(500).json({ message: "Internal server error" });
+				res.status(500).json(error);
 			}
 		},
 		async refresh(req, res) {
 			try {
 				const token = req.cookies?.refreshToken;
 				if (typeof token !== "string") {
-					res.status(401).json({ message: "Unauthorized" });
+					res.status(401).json({ message: "Unathorized" });
 					return;
 				}
 				const tokens = await service.refresh(token);
@@ -73,10 +52,6 @@ export function createUserHandler(service: UserService): UserHandler {
 				});
 				res.status(200).json("Token updated!");
 			} catch (error) {
-				if (error instanceof Error && error.message === "INVALID_REFRESH_TOKEN") {
-					res.status(401).json({ message: "Unauthorized" });
-					return;
-				}
 				res.status(500).json({ message: "Internal server error" });
 			}
 		},
@@ -84,18 +59,7 @@ export function createUserHandler(service: UserService): UserHandler {
 			try {
 				const token = req.cookies?.refreshToken;
 				await service.logout(typeof token === "string" ? token : undefined);
-				res.clearCookie("accessToken", {
-					httpOnly: true,
-					secure: secure,
-					sameSite: "lax",
-					path: "/",
-				});
-				res.clearCookie("refreshToken", {
-					httpOnly: true,
-					secure: secure,
-					sameSite: "lax",
-					path: "/auth",
-				});
+				clearAuthCookies(res);
 				res.status(200).json("Logged out!");
 			} catch {
 				res.status(500).json("Internal server error");
@@ -103,14 +67,10 @@ export function createUserHandler(service: UserService): UserHandler {
 		},
 		async me(req, res) {
 			try {
-				const userId = res.locals.userId;
+				const userId = res.locals.userId as number;
 				const user = await service.me(userId);
 				res.status(200).json(user);
-			} catch (error) {
-				if (error instanceof Error && error.message === "UNAUTHORIZED") {
-					res.status(401).json({ message: "Unauthorized" });
-					return;
-				}
+			} catch {
 				res.status(500).json("Internal server error");
 			}
 		},

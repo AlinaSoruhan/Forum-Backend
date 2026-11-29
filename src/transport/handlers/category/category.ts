@@ -1,7 +1,9 @@
-import type { CategoryService } from "../../../services/category/category.types.js";
-import type { CategoryHandlers } from "./category.types.js";
+import type { CategoryService } from "../../../services/category/category.types";
+import type { CategoryHandlers } from "./category.types";
 
-export function createCategoryHandlers(categoryService: CategoryService): CategoryHandlers {
+export function createCategoryHandlers(
+	categoryService: CategoryService,
+): CategoryHandlers {
 	return {
 		async getCategories(_req, res) {
 			try {
@@ -16,10 +18,6 @@ export function createCategoryHandlers(categoryService: CategoryService): Catego
 		async getCategoryById(req, res) {
 			try {
 				const id = Number(req.params.id);
-				if (!Number.isInteger(id) || id <= 0) {
-					res.status(400).json({ message: "Invalid category id" });
-					return;
-				}
 				const category = await categoryService.getCategoryById(id);
 				if (!category) {
 					res.status(404).json({ message: "Category not found" });
@@ -31,18 +29,16 @@ export function createCategoryHandlers(categoryService: CategoryService): Catego
 				res.status(500).json({ message: "Internal server error" });
 			}
 		},
-
 		async createCategory(req, res) {
 			try {
-				const { name } = req.body || {};
-				if (typeof name !== "string" || name.trim().length === 0) {
-					res.status(422).json({ message: "Invalid category data" });
-					return;
-				}
-				const category = await categoryService.createCategory({ name: name.trim() });
+				const { name } = req.body;
+				const category = await categoryService.createCategory({ name });
 				res.status(201).json(category);
 			} catch (error) {
-				if (error instanceof Error && error.message === "CATEGORY_ALREADY_EXISTS") {
+				if (
+					error instanceof Error &&
+					error.message === "CATEGORY_ALREADY_EXISTS"
+				) {
 					res.status(409).json({ message: "Category already exists" });
 					return;
 				}

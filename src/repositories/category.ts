@@ -1,11 +1,14 @@
 import type { CategoryRepository } from "../domain/category/repository.js";
+import type { Database } from "../prisma/db.js";
 
-type Database = typeof import("../prisma/db.js").db;
-
-export function createCategoryRepository(database: Database): CategoryRepository {
+export function createCategoryRepository(
+	database: Database,
+): CategoryRepository {
 	return {
 		async getAll() {
-			return database.orm.public.Category.orderBy((category) => category.id.asc()).all();
+			return database.orm.public.Category.orderBy((category) =>
+				category.id.asc(),
+			).all();
 		},
 
 		async getById(id) {
@@ -16,7 +19,11 @@ export function createCategoryRepository(database: Database): CategoryRepository
 			try {
 				return await database.orm.public.Category.create(data);
 			} catch (error) {
-				if (error instanceof Error && "sqlState" in error && error.sqlState === "23505") {
+				if (
+					error instanceof Error &&
+					"sqlState" in error &&
+					error.sqlState === "23505"
+				) {
 					throw new Error("CATEGORY_ALREADY_EXISTS");
 				}
 				throw error;

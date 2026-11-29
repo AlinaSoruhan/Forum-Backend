@@ -4,7 +4,9 @@ export interface Post {
 	id: number;
 	title: string;
 	content: string;
-	author?: string;
-	categoryId?: number | null;
-	category?: Category | null;
+	author: string | null;
+	userId: number | null;
+	categoryId: number | null;
 }
+
+export type PostWithCategory = Post & { category: Category | null };
